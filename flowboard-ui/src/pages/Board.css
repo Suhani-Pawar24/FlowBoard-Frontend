@@ -1,0 +1,251 @@
+/* Board.css */
+
+.board-container {
+  height: calc(100vh - 70px); /* Adjust based on header height */
+  display: flex;
+  flex-direction: column;
+  background-color: #0f111a; /* Dark theme */
+  overflow: hidden;
+}
+
+.board-header {
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.board-header h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #f0f0f5;
+  margin: 0;
+}
+
+.board-canvas {
+  flex: 1;
+  display: flex;
+  padding: 1.5rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 1.5rem;
+}
+
+/* Custom Scrollbar for canvas */
+.board-canvas::-webkit-scrollbar {
+  height: 12px;
+}
+.board-canvas::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+}
+.board-canvas::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+.board-canvas::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.list-column {
+  min-width: 320px;
+  width: 320px;
+  background-color: #1a1c23;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.list-header {
+  padding: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  color: #e2e8f0;
+  cursor: grab;
+}
+
+.list-cards {
+  padding: 0 1rem;
+  flex: 1;
+  overflow-y: auto;
+  min-height: 20px; /* For drag drop to empty list */
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.list-cards::-webkit-scrollbar {
+  width: 6px;
+}
+.list-cards::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+
+.add-card-btn {
+  margin: 1rem;
+  padding: 0.75rem;
+  background: transparent;
+  color: #94a3b8;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s;
+}
+
+.add-card-btn:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #f8fafc;
+}
+
+.card-item {
+  background-color: #232533;
+  padding: 1rem;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.card-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.card-item.is-dragging {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+  transform: rotate(2deg);
+}
+
+.card-title {
+  font-size: 0.95rem;
+  color: #f1f5f9;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+
+.card-badges {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.badge {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badge.priority-high { background-color: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+.badge.priority-medium { background-color: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+.badge.priority-low { background-color: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+.card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
+.card-footer-icons {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.card-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.add-list-btn {
+  min-width: 320px;
+  height: fit-content;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  color: #f1f5f9;
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.add-list-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.add-list-form, .add-card-form {
+  background-color: #232533;
+  padding: 1rem;
+  border-radius: 8px;
+  margin: 0 1rem 1rem 1rem;
+}
+
+.add-list-form {
+  margin: 0;
+  min-width: 320px;
+}
+
+.form-input {
+  width: 100%;
+  background-color: #0f111a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: white;
+  padding: 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+  font-family: inherit;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.btn-primary {
+  background-color: #6366f1;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.btn-primary:hover {
+  background-color: #4f46e5;
+}
+
+.btn-cancel {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-cancel:hover {
+  color: #f8fafc;
+}
