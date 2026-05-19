@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FiUsers, FiActivity, FiShield, FiSend } from 'react-icons/fi';
+import { FiUsers, FiActivity, FiShield, FiSend, FiBarChart2, FiTrello, FiBriefcase } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import adminService from '../services/adminService';
 import { useAuth } from '../context/AuthContext';
@@ -110,12 +110,56 @@ export default function AdminPage() {
           <FiUsers /> Users
         </button>
         <button 
+          className={`admin-tab ${activeTab === 'analytics' ? 'active' : ''}`}
+          onClick={() => setActiveTab('analytics')}
+        >
+          <FiBarChart2 /> Analytics
+        </button>
+        <button 
           className={`admin-tab ${activeTab === 'broadcasts' ? 'active' : ''}`}
           onClick={() => setActiveTab('broadcasts')}
         >
           <FiSend /> Broadcasts
         </button>
       </div>
+
+      {activeTab === 'analytics' && (
+        <div className="admin-section glass" style={{ padding: '2rem', borderRadius: '12px' }}>
+          <h2 style={{ marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <FiBarChart2 /> Platform Analytics
+          </h2>
+          <div className="dash-stats">
+            <div className="dash-stat-card glass" style={{ cursor: 'default' }}>
+              <div className="dash-stat-card__icon"><FiUsers style={{ color: '#818cf8' }}/></div>
+              <div className="dash-stat-card__info">
+                <span className="dash-stat-card__value">{users.length}</span>
+                <span className="dash-stat-card__label">Total Registered Users</span>
+              </div>
+            </div>
+            <div className="dash-stat-card glass" style={{ cursor: 'default' }}>
+              <div className="dash-stat-card__icon"><FiActivity style={{ color: '#34d399' }}/></div>
+              <div className="dash-stat-card__info">
+                <span className="dash-stat-card__value">{users.filter(u => u.active).length}</span>
+                <span className="dash-stat-card__label">Active Users</span>
+              </div>
+            </div>
+            <div className="dash-stat-card glass" style={{ cursor: 'default' }}>
+              <div className="dash-stat-card__icon"><FiBriefcase style={{ color: '#f87171' }}/></div>
+              <div className="dash-stat-card__info">
+                <span className="dash-stat-card__value">12</span>
+                <span className="dash-stat-card__label">Active Workspaces</span>
+              </div>
+            </div>
+            <div className="dash-stat-card glass" style={{ cursor: 'default' }}>
+              <div className="dash-stat-card__icon"><FiTrello style={{ color: '#fbbf24' }}/></div>
+              <div className="dash-stat-card__info">
+                <span className="dash-stat-card__value">48</span>
+                <span className="dash-stat-card__label">Active Boards</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {activeTab === 'users' && (
         <div className="admin-section">

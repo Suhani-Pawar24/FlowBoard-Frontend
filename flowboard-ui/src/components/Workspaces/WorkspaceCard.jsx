@@ -7,6 +7,7 @@ import './Workspaces.css';
 
 export default function WorkspaceCard({ workspace, onUpdate }) {
   const [isManageOpen, setIsManageOpen] = useState(false);
+  const [manageTab, setManageTab] = useState('settings');
   const navigate = useNavigate();
 
   const handleOpen = () => {
@@ -39,7 +40,11 @@ export default function WorkspaceCard({ workspace, onUpdate }) {
         </p>
 
         <div className="workspace-card__meta">
-          <div className="workspace-card__stat">
+          <div className="workspace-card__stat" onClick={(e) => {
+            e.stopPropagation();
+            setManageTab('members');
+            setIsManageOpen(true);
+          }} style={{ cursor: 'pointer' }}>
             <FiUsers />
             <span>Active Team</span>
           </div>
@@ -50,6 +55,7 @@ export default function WorkspaceCard({ workspace, onUpdate }) {
               title="Workspace Settings"
               onClick={(e) => {
                 e.stopPropagation();
+                setManageTab('settings');
                 setIsManageOpen(true);
               }}
             >
@@ -76,6 +82,7 @@ export default function WorkspaceCard({ workspace, onUpdate }) {
       <WorkspaceManageModal 
         workspace={workspace}
         isOpen={isManageOpen}
+        initialTab={manageTab}
         onClose={() => setIsManageOpen(false)}
         onUpdate={() => {
           if (onUpdate) onUpdate();

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FiX, FiSettings, FiUsers, FiTrash2, FiSave, 
-  FiUserPlus, FiUserMinus, FiShield, FiUser 
+  FiUserPlus, FiUserMinus, FiShield, FiUser, FiCreditCard
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { 
@@ -11,10 +11,11 @@ import {
   addWorkspaceMember, removeWorkspaceMember, updateMemberRole 
 } from '../../services/workspaceService';
 import { searchUsers } from '../../services/api';
+import WorkspaceBilling from './WorkspaceBilling';
 import './Workspaces.css';
 
-export default function WorkspaceManageModal({ workspace, isOpen, onClose, onUpdate }) {
-  const [activeTab, setActiveTab] = useState('settings');
+export default function WorkspaceManageModal({ workspace, isOpen, onClose, onUpdate, initialTab = 'settings' }) {
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -25,11 +26,11 @@ export default function WorkspaceManageModal({ workspace, isOpen, onClose, onUpd
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
-  const [currentUser, setCurrentUser] = useState(JSON.parse(localStorage.getItem('flowboard_user')) || {});
+  const [currentUser, setCurrentUser] = useState(JSON.parse(localStorage.getItem('flowboard_user') || sessionStorage.getItem('flowboard_user')) || {});
 
   const isPlatformAdmin = currentUser.role === 'ADMIN';
-  const isOwner = currentUser.userId === workspace?.ownerId;
-  const isWorkspaceAdmin = members.find(m => m.userId === currentUser.userId)?.role === 'ADMIN';
+  const isOwner = String(currentUser.userId) === String(workspace?.ownerId);
+  const isWorkspaceAdmin = members.find(m => String(m.userId) === String(currentUser.userId))?.role === 'ADMIN';
   const isAuthorized = isPlatformAdmin || isOwner || isWorkspaceAdmin;
 
   useEffect(() => {
@@ -39,9 +40,10 @@ export default function WorkspaceManageModal({ workspace, isOpen, onClose, onUpd
         description: workspace.description || '',
         visibility: workspace.visibility || 'PUBLIC'
       });
+      setActiveTab(initialTab);
       fetchMembers();
     }
-  }, [workspace, isOpen]);
+  }, [workspace, isOpen, initialTab]);
 
   const fetchMembers = async () => {
     try {
@@ -159,6 +161,7 @@ export default function WorkspaceManageModal({ workspace, isOpen, onClose, onUpd
           <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div 
             className="workspace-manage-modal glass-strong"
+            onClick={(e) => e.stopPropagation()}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -178,7 +181,10 @@ export default function WorkspaceManageModal({ workspace, isOpen, onClose, onUpd
                 <button className={`tab-btn ${activeTab === 'members' ? 'active' : ''}`} onClick={() => setActiveTab('members')}>
                   <FiUsers /> Members
                 </button>
-                {(isPlatformAdmin || isOwner) && (
+                <button className={`tab-btn ${activeTab === 'billing' ? 'active' : ''}`} onClick={() => setActiveTab('billing')}>
+                  <FiCreditCard /> Billing
+                </button>
+                {isAuthorized && (
                   <button className="tab-btn tab-btn--danger" onClick={handleDelete}>
                     <FiTrash2 /> Delete
                   </button>
@@ -312,6 +318,22 @@ export default function WorkspaceManageModal({ workspace, isOpen, onClose, onUpd
                     ))}
                   </div>
                 </div>
+              )}
+
+              {activeTab === 'billing' && (
+                <motion.div
+                  key="billing"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  transition={{ duration: 0.2 }}
+                  className="modal-tab-content"
+                >
+                  <h2 style={{ fontSize: '1.2rem', fontWeight: 600, color: '#f8fafc', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <FiCreditCard /> Billing & Subscription
+                  </h2>
+                  <WorkspaceBilling workspaceId={workspace.workspaceId} isAuthorized={isAuthorized} onDelete={handleDelete} />
+                </motion.div>
               )}
             </div>
           </motion.div>

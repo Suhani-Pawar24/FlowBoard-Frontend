@@ -8,35 +8,90 @@ import ListColumn from '../components/Board/ListColumn';
 import './Board.css';
 
 import BoardManageModal from '../components/Board/BoardManageModal';
+import CardDetailModal from '../components/Board/CardDetailModal';
+import { useWebSocket } from '../context/WebSocketContext';
 
 export default function BoardPage() {
   const { id } = useParams();
   const [board, setBoard] = useState(null);
   const [lists, setLists] = useState([]);
   const [cards, setCards] = useState([]);
+  const [userDetails, setUserDetails] = useState({});
   const [loading, setLoading] = useState(true);
   const [isAddingList, setIsAddingList] = useState(false);
   const [newListTitle, setNewListTitle] = useState('');
   
+  const { card: cardClient, board: boardClient } = useWebSocket() || {};
+
   // Modal states
   const [isManageModalOpen, setIsManageModalOpen] = useState(false);
   const [initialModalTab, setInitialModalTab] = useState('settings');
+  
+  // Card Modal states
+  const [selectedCard, setSelectedCard] = useState(null);
+  const [isCardModalOpen, setIsCardModalOpen] = useState(false);
 
   useEffect(() => {
     fetchBoardData();
-  }, [id]);
+
+    // Setup STOMP WebSocket Subscriptions for Real-Time UI
+    // Use onConnect pattern to avoid "no underlying STOMP connection" race condition
+    const subscriptions = [];
+
+    const handleUpdate = (message) => {
+      console.log('Real-time update received:', message.body);
+      fetchBoardData();
+    };
+
+    const safeSubscribe = (client, topic) => {
+      if (!client) return;
+      if (client.connected) {
+        subscriptions.push(client.subscribe(topic, handleUpdate));
+      } else {
+        const prev = client.onConnect;
+        client.onConnect = (frame) => {
+          if (prev) prev(frame);
+          subscriptions.push(client.subscribe(topic, handleUpdate));
+        };
+      }
+    };
+
+    safeSubscribe(cardClient, `/topic/board/${id}`);
+    safeSubscribe(boardClient, `/topic/board/${id}`);
+
+    return () => subscriptions.forEach(s => { try { s.unsubscribe(); } catch(_) {} });
+  }, [id, cardClient, boardClient]);
 
   const fetchBoardData = async () => {
     try {
       setLoading(true);
-      const [boardData, listsData, cardsData] = await Promise.all([
+      const [boardData, listsData, cardsData, membersRes] = await Promise.all([
         boardService.getBoard(id),
         boardService.getListsByBoard(id),
-        boardService.getCardsByBoard(id)
+        boardService.getCardsByBoard(id),
+        fetch(`http://localhost:8080/boards/${id}/members`, {
+          headers: { 'Authorization': `Bearer ${(localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token'))}` }
+        })
       ]);
       setBoard(boardData);
       setLists(listsData || []);
       setCards(cardsData || []);
+      
+      if (membersRes.ok) {
+        const members = await membersRes.json();
+        const details = {};
+        await Promise.all((members || []).map(async (m) => {
+          try {
+            const uRes = await fetch(`http://localhost:8080/user/${m.userId}`, {
+              headers: { 'Authorization': `Bearer ${(localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token'))}` }
+            });
+            details[m.userId] = await uRes.json();
+          } catch (e) {
+            details[m.userId] = { fullName: `User ${m.userId}` };
+          }
+        }));
+        setUserDetails(details);
+      }
     } catch (error) {
       console.error('Error fetching board:', error);
       toast.error('Failed to load board data');
@@ -146,8 +201,8 @@ export default function BoardPage() {
   };
 
   const handleCardClick = (card) => {
-    // Show modal placeholder for now
-    toast.success(`Clicked card: ${card.title}. Detail modal coming soon.`);
+    setSelectedCard(card);
+    setIsCardModalOpen(true);
   };
 
   const openModal = (tab) => {
@@ -179,6 +234,7 @@ export default function BoardPage() {
               onCardClick={handleCardClick}
               onUpdateList={handleUpdateList}
               onDeleteList={handleDeleteList}
+              userDetails={userDetails}
             />
           ))}
 
@@ -212,6 +268,20 @@ export default function BoardPage() {
         onClose={() => setIsManageModalOpen(false)}
         onUpdate={fetchBoardData}
       />
+      
+      {selectedCard && (
+        <CardDetailModal 
+          card={selectedCard}
+          boardId={id}
+          listName={lists.find(l => l.listId === selectedCard.listId)?.name || ''}
+          isOpen={isCardModalOpen}
+          onClose={() => {
+             setIsCardModalOpen(false);
+             setSelectedCard(null);
+          }}
+          onUpdate={fetchBoardData}
+        />
+      )}
     </div>
   );
 }

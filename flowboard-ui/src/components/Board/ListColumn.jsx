@@ -3,7 +3,7 @@ import { Droppable } from '@hello-pangea/dnd';
 import { FiMoreHorizontal, FiPlus, FiX } from 'react-icons/fi';
 import CardItem from './CardItem';
 
-export default function ListColumn({ list, cards, onCardClick, onAddCard, onUpdateList, onDeleteList }) {
+export default function ListColumn({ list, cards, onCardClick, onAddCard, onUpdateList, onDeleteList, userDetails }) {
   const [isAddingCard, setIsAddingCard] = useState(false);
   const [newCardTitle, setNewCardTitle] = useState('');
   
@@ -105,7 +105,7 @@ export default function ListColumn({ list, cards, onCardClick, onAddCard, onUpda
             style={{ backgroundColor: snapshot.isDraggingOver ? 'rgba(255,255,255,0.02)' : 'transparent' }}
           >
             {cards.map((card, index) => (
-              <CardItem key={card.cardId} card={card} index={index} onClick={onCardClick} />
+              <CardItem key={card.cardId} card={card} index={index} onClick={onCardClick} userDetails={userDetails} />
             ))}
             {provided.placeholder}
           </div>

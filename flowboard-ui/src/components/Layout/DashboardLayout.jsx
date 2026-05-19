@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { 
   FiLogOut, FiUser, FiGrid, FiBell, FiSettings, 
-  FiBriefcase, FiTrello, FiChevronRight, FiMenu, FiX 
+  FiBriefcase, FiTrello, FiChevronRight, FiMenu, FiX, FiShield 
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
+import { getUserById } from '../../services/api';
 import toast from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
+import NotificationDropdown from './NotificationDropdown';
 import '../../pages/Dashboard.css';
 
 export default function DashboardLayout({ children }) {
@@ -14,12 +16,24 @@ export default function DashboardLayout({ children }) {
   const location = useLocation();
   const { user, logout, authenticated } = useAuth();
   const [isSidebarOpen, setSidebarOpen] = useState(true);
+  const [displayName, setDisplayName] = useState('');
 
   useEffect(() => {
     if (!authenticated) {
       navigate('/login', { replace: true });
     }
   }, [authenticated, navigate]);
+
+  // Fetch actual registered name
+  useEffect(() => {
+    if (user?.userId) {
+      getUserById(user.userId)
+        .then(profile => {
+          setDisplayName(profile?.fullName || profile?.username || user?.email?.split('@')[0] || 'User');
+        })
+        .catch(() => setDisplayName(user?.email?.split('@')[0] || 'User'));
+    }
+  }, [user?.userId]);
 
   const handleLogout = async () => {
     await logout();
@@ -32,8 +46,11 @@ export default function DashboardLayout({ children }) {
     { icon: <FiBriefcase />, label: 'Workspaces', path: '/workspaces' },
     { icon: <FiTrello />, label: 'My Boards', path: '/boards' },
     { icon: <FiUser />, label: 'Profile', path: '/profile' },
-    { icon: <FiSettings />, label: 'Settings', path: '/settings' },
   ];
+
+  const adminNavItems = user?.role === 'ADMIN' ? [
+    { icon: <FiShield />, label: 'Admin Panel', path: '/admin/dashboard' },
+  ] : [];
 
   if (!authenticated) return null;
 
@@ -72,6 +89,24 @@ export default function DashboardLayout({ children }) {
               {location.pathname === item.path && <motion.div layoutId="activeNav" className="nav-item__indicator" />}
             </Link>
           ))}
+          {adminNavItems.length > 0 && (
+            <>
+              {isSidebarOpen && (
+                <div style={{ padding: '0.5rem 0.75rem 0.25rem', fontSize: '0.68rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.08em', marginTop: '0.5rem' }}>Admin</div>
+              )}
+              {adminNavItems.map((item) => (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  className={`nav-item ${location.pathname.startsWith('/admin') ? 'active' : ''}`}
+                  style={{ color: location.pathname.startsWith('/admin') ? '#c4b5fd' : '#818cf8' }}
+                >
+                  <span className="nav-item__icon">{item.icon}</span>
+                  {isSidebarOpen && <span className="nav-item__label">{item.label}</span>}
+                </Link>
+              ))}
+            </>
+          )}
         </nav>
 
         <div className="dash-sidebar__footer">
@@ -87,17 +122,16 @@ export default function DashboardLayout({ children }) {
         <header className="dash-top-nav glass">
           <div className="dash-top-nav__left">
             <h2 className="page-context">
-              {navItems.find(item => item.path === location.pathname)?.label || 'Dashboard'}
+              {navItems.find(item => item.path === location.pathname)?.label || 
+               (location.pathname.startsWith('/boards/') ? 'Board View' : 
+                location.pathname.startsWith('/workspaces/') ? 'Workspace View' : 'Dashboard')}
             </h2>
           </div>
           <div className="dash-top-nav__right">
-            <button className="icon-btn" title="Notifications">
-              <FiBell />
-              <span className="badge-dot" />
-            </button>
+            <NotificationDropdown />
             <div className="user-profile-summary">
               <div className="user-info">
-                <span className="user-name">{user?.email?.split('@')[0]}</span>
+                <span className="user-name">{displayName || user?.email?.split('@')[0]}</span>
                 <span className="user-role">{user?.role || 'Member'}</span>
               </div>
               <div className="user-avatar glass">

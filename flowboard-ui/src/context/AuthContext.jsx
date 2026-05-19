@@ -29,13 +29,13 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const login = useCallback(async (email, password) => {
+  const login = useCallback(async (email, password, rememberMe = true) => {
     setLoading(true);
     try {
       const res = await apiLogin({ email, password });
       // res = { message, data: { token, userId, email, role } }
       const loginData = res.data;
-      saveAuth(loginData);
+      saveAuth(loginData, rememberMe);
       setUser({ userId: loginData.userId, email: loginData.email, role: loginData.role });
       setToken(loginData.token);
       return loginData;

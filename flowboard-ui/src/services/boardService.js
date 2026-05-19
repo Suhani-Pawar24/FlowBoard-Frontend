@@ -18,6 +18,20 @@ const boardService = {
     const res = await api.get(`/boards/member/${userId}`);
     return res;
   },
+  getBoardMembers: async (boardId) => {
+    const res = await api.get(`/boards/${boardId}/members`);
+    return res;
+  },
+  addBoardMember: async (boardId, userId, role = 'MEMBER') => {
+    const res = await api.post(`/boards/${boardId}/members?memberUserId=${userId}&memberRole=${role}`);
+    return res;
+  },
+  removeBoardMember: async (boardId, userId) => {
+    await api.delete(`/boards/${boardId}/members/${userId}`);
+  },
+  updateMemberRole: async (boardId, userId, role) => {
+    await api.put(`/boards/${boardId}/members/${userId}/role?newRole=${role}`);
+  },
 
   // Lists
   getListsByBoard: async (boardId) => {

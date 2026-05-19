@@ -3,13 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff, HiOutlineUser } from 'react-icons/hi';
 import { FiArrowRight, FiZap, FiCheck } from 'react-icons/fi';
-import { FaGoogle, FaGithub } from 'react-icons/fa';
+import { FaGoogle } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import './Auth.css';
 
-const GOOGLE_OAUTH_URL = 'http://localhost:8080/oauth2/authorization/google';
-const GITHUB_OAUTH_URL = 'http://localhost:8080/oauth2/authorization/github';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+const GOOGLE_OAUTH_URL = `${API_URL}/oauth2/authorization/google`;
+
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -180,8 +181,6 @@ export default function RegisterPage() {
                 </div>
                 <span className="auth-form__logo-text">FlowBoard</span>
               </div>
-              <h2 className="auth-form__title">Create your account</h2>
-              <p className="auth-form__subtitle">Get started with your free workspace</p>
             </motion.div>
 
             {/* Social buttons */}
@@ -201,16 +200,7 @@ export default function RegisterPage() {
                 <FaGoogle />
                 <span>Google</span>
               </motion.a>
-              <motion.a
-                href={GITHUB_OAUTH_URL}
-                className="auth-social__btn auth-social__btn--github"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                title="Register with GitHub"
-              >
-                <FaGithub />
-                <span>GitHub</span>
-              </motion.a>
+
             </motion.div>
 
             <motion.div
@@ -249,16 +239,17 @@ export default function RegisterPage() {
 
               {/* Username */}
               <div className={`auth-input-group ${focusedField === 'username' ? 'auth-input-group--focused' : ''} ${form.username ? 'auth-input-group--filled' : ''}`}>
-                <span className="auth-input__icon auth-input__icon--at">@</span>
+                <HiOutlineUser className="auth-input__icon" />
                 <input
                   id="register-username"
                   type="text"
                   className="auth-input"
-                  placeholder="Username (optional)"
+                  placeholder="Username"
                   value={form.username}
                   onChange={update('username')}
                   onFocus={() => setFocusedField('username')}
                   onBlur={() => setFocusedField(null)}
+                  autoComplete="none"
                 />
                 <label className="auth-input__label" htmlFor="register-username">Username</label>
               </div>
@@ -275,7 +266,7 @@ export default function RegisterPage() {
                   onChange={update('email')}
                   onFocus={() => setFocusedField('email')}
                   onBlur={() => setFocusedField(null)}
-                  autoComplete="email"
+                  autoComplete="username email"
                   required
                 />
                 <label className="auth-input__label" htmlFor="register-email">Email address</label>

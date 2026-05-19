@@ -5,11 +5,17 @@
 
 const API_BASE = 'http://localhost:8080';
 
+let memoryToken = getStoredToken();
+
+export function updateMemoryToken(token) {
+  memoryToken = token;
+}
+
 /**
  * Generic fetch wrapper with auth headers and error handling.
  */
 async function request(endpoint, options = {}) {
-  const token = localStorage.getItem('flowboard_token');
+  const token = memoryToken;
   const headers = {
     'Content-Type': 'application/json',
     ...(token && { Authorization: `Bearer ${token}` }),
@@ -21,17 +27,30 @@ async function request(endpoint, options = {}) {
     headers,
   });
 
-  // Handle empty responses (204, etc.)
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+
+  // Backend sometimes returns plain text (e.g. "Wrong password") — handle safely
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text; // plain string response
+    }
+  }
 
   if (!res.ok) {
-    const message = data?.message || data?.error || `Request failed (${res.status})`;
+    // If data is a plain string use it directly; otherwise look for message/error field
+    const message =
+      typeof data === 'string'
+        ? data
+        : data?.message || data?.error || `Request failed (${res.status})`;
     throw new Error(message);
   }
 
   return data;
 }
+
 
 /* ═════════════════════════════════════════
    AUTH ENDPOINTS — POST /auth/*
@@ -75,6 +94,8 @@ export async function logoutUser(email) {
   }
   localStorage.removeItem('flowboard_token');
   localStorage.removeItem('flowboard_user');
+  sessionStorage.removeItem('flowboard_token');
+  sessionStorage.removeItem('flowboard_user');
 }
 
 /**
@@ -159,21 +180,32 @@ export async function deactivateAccount(userId) {
 
 /**
  * Save auth data to local storage after successful login.
+ * IMPORTANT: clears the opposing storage to prevent cross-session conflicts
+ * (e.g. ADMIN in localStorage overriding a regular user's sessionStorage on refresh)
  */
-export function saveAuth(loginResponse) {
+export function saveAuth(loginResponse, rememberMe = true) {
   const { token, userId, email, role } = loginResponse;
-  localStorage.setItem('flowboard_token', token);
-  localStorage.setItem(
-    'flowboard_user',
-    JSON.stringify({ userId, email, role })
-  );
+  if (rememberMe) {
+    // Persisted session — clear any temporary session first
+    sessionStorage.removeItem('flowboard_token');
+    sessionStorage.removeItem('flowboard_user');
+    localStorage.setItem('flowboard_token', token);
+    localStorage.setItem('flowboard_user', JSON.stringify({ userId, email, role }));
+  } else {
+    // Temporary session — clear any persisted session first to avoid override on refresh
+    localStorage.removeItem('flowboard_token');
+    localStorage.removeItem('flowboard_user');
+    sessionStorage.setItem('flowboard_token', token);
+    sessionStorage.setItem('flowboard_user', JSON.stringify({ userId, email, role }));
+  }
+  updateMemoryToken(token);
 }
 
 /**
  * Get the currently stored user.
  */
 export function getStoredUser() {
-  const raw = localStorage.getItem('flowboard_user');
+  const raw = (localStorage.getItem('flowboard_user') || sessionStorage.getItem('flowboard_user')) || sessionStorage.getItem('flowboard_user');
   return raw ? JSON.parse(raw) : null;
 }
 
@@ -181,7 +213,7 @@ export function getStoredUser() {
  * Get stored JWT token.
  */
 export function getStoredToken() {
-  return localStorage.getItem('flowboard_token');
+  return (localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token')) || sessionStorage.getItem('flowboard_token');
 }
 
 /**
@@ -197,6 +229,9 @@ export function isAuthenticated() {
 export function clearAuth() {
   localStorage.removeItem('flowboard_token');
   localStorage.removeItem('flowboard_user');
+  sessionStorage.removeItem('flowboard_token');
+  sessionStorage.removeItem('flowboard_user');
+  updateMemoryToken(null);
 }
 
 const api = {

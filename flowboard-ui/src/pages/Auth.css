@@ -5,7 +5,7 @@
 
 /* ── Page Layout ── */
 .auth-page {
-  min-height: 100vh;
+  height: 100vh;
   position: relative;
   overflow: hidden;
 }
@@ -13,7 +13,7 @@
 .auth-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  min-height: 100vh;
+  height: 100vh;
   position: relative;
   z-index: 1;
 }
@@ -155,7 +155,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2rem;
+  padding: 1rem;
   background: var(--bg-secondary);
   border-left: 1px solid var(--border-subtle);
 }
@@ -170,7 +170,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
 }
 
 .auth-form__logo-mark {
@@ -214,9 +214,9 @@
 /* Social Buttons */
 .auth-social {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 1.5rem;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-bottom: 0.75rem;
 }
 
 .auth-social__btn {
@@ -333,7 +333,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
 .auth-divider::before,
@@ -357,7 +357,7 @@
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .auth-input-group {
@@ -383,7 +383,7 @@
 
 .auth-input__icon {
   position: absolute;
-  left: 14px;
+  left: 12px;
   font-size: 1.15rem;
   color: var(--text-tertiary);
   pointer-events: none;
@@ -413,7 +413,7 @@
 
 .auth-input {
   width: 100%;
-  padding: 14px 14px 14px 44px;
+  padding: 10px 14px 10px 36px;
   background: transparent;
   border: none;
   color: var(--text-primary);
@@ -567,7 +567,7 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  padding: 14px;
+  padding: 10px;
   margin-top: 6px;
   background: var(--accent-gradient);
   border-radius: var(--radius-md);
@@ -625,7 +625,7 @@
 /* ── Footer ── */
 .auth-form__footer {
   text-align: center;
-  margin-top: 1.5rem;
+  margin-top: 1rem;
   font-size: 0.88rem;
   color: var(--text-tertiary);
 }
@@ -652,7 +652,7 @@
 
   .auth-form-panel {
     border-left: none;
-    padding: 2rem 1.5rem;
+    padding: 1.5rem 1rem;
   }
 }
 

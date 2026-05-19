@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FiX, FiSettings, FiUsers, FiTrash2, FiSave, 
-  FiUserPlus, FiUserMinus, FiShield, FiUser 
+  FiUserPlus, FiUserMinus, FiShield, FiUser, FiBarChart2 
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { searchUsers } from '../../services/api';
@@ -22,7 +22,8 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
-  const [currentUser, setCurrentUser] = useState(JSON.parse(localStorage.getItem('flowboard_user')) || {});
+  const [currentUser, setCurrentUser] = useState(JSON.parse((localStorage.getItem('flowboard_user') || sessionStorage.getItem('flowboard_user'))) || {});
+  const [boardAnalytics, setBoardAnalytics] = useState(null);
 
   const isPlatformAdmin = currentUser.role === 'ADMIN';
   const isOwner = currentUser.userId === board?.createdById;
@@ -42,15 +43,42 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
     }
   }, [board, isOpen, initialTab]);
 
+  useEffect(() => {
+    if (activeTab === 'analytics' && isOpen) {
+      fetchAnalytics();
+    }
+  }, [activeTab, isOpen]);
+
+  const fetchAnalytics = async () => {
+    try {
+      const listsRes = await fetch(`http://localhost:8080/lists/board/${board.boardId}`, {headers: {'Authorization': `Bearer ${(localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token'))}`}});
+      if (!listsRes.ok) throw new Error();
+      const lists = await listsRes.json();
+      
+      let cardCount = 0;
+      for (let list of lists) {
+        try {
+          const cardsRes = await fetch(`http://localhost:8080/cards/list/${list.listId}`, {headers: {'Authorization': `Bearer ${(localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token'))}`}});
+          if (cardsRes.ok) {
+            const cards = await cardsRes.json();
+            cardCount += cards.length;
+          }
+        } catch(e) {}
+      }
+      
+      setBoardAnalytics({
+        totalLists: lists.length,
+        totalCards: cardCount,
+        totalMembers: members.length
+      });
+    } catch(e) {
+      setBoardAnalytics({ totalLists: 0, totalCards: 0, totalMembers: members.length });
+    }
+  };
+
   const fetchMembers = async () => {
     try {
-      // Assuming getBoardMembers exists in boardService but we might need to add it if it's missing, let's assume we have it or api directly
-      const data = await boardService.getBoardMembers(board.boardId).catch(() => {
-         // Direct API fallback if boardService is missing it
-         return fetch(`http://localhost:8080/boards/${board.boardId}/members`, {
-            headers: { 'Authorization': `Bearer ${localStorage.getItem('flowboard_token')}` }
-         }).then(res => res.json());
-      });
+      const data = await boardService.getBoardMembers(board.boardId);
       setMembers(data || []);
       
       const newUserIds = (data || [])
@@ -62,9 +90,13 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
         await Promise.all(newUserIds.map(async (id) => {
           try {
             const res = await fetch(`http://localhost:8080/user/${id}`, {
-               headers: { 'Authorization': `Bearer ${localStorage.getItem('flowboard_token')}` }
+               headers: { 'Authorization': `Bearer ${(localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token'))}` }
             });
-            details[id] = await res.json();
+            if (res.ok) {
+              details[id] = await res.json();
+            } else {
+              details[id] = { fullName: `User ${id}` };
+            }
           } catch (e) {
             details[id] = { fullName: `User ${id}` };
           }
@@ -72,7 +104,7 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
         setUserDetails(details);
       }
     } catch (err) {
-      console.error('Failed to fetch members');
+      console.error('Failed to fetch members:', err);
     }
   };
 
@@ -92,7 +124,7 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('flowboard_token')}`
+          'Authorization': `Bearer ${(localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token'))}`
         },
         body: JSON.stringify(payload)
       });
@@ -111,7 +143,7 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
       await fetch(`http://localhost:8080/boards/${board.boardId}`, {
         method: 'DELETE',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('flowboard_token')}`
+          'Authorization': `Bearer ${(localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token'))}`
         }
       });
       toast.success('Board deleted');
@@ -122,54 +154,83 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
   };
 
   const handleAddMember = async (userId) => {
+    const token = localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token');
+    console.log('[BoardManage] Adding member:', userId, 'to board:', board.boardId);
     try {
-      await fetch(`http://localhost:8080/boards/${board.boardId}/members?memberUserId=${userId}&memberRole=MEMBER`, {
+      const res = await fetch(`http://localhost:8080/boards/${board.boardId}/members?memberUserId=${userId}&memberRole=MEMBER`, {
         method: 'POST',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('flowboard_token')}` }
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
       });
+      console.log('[BoardManage] Add member response status:', res.status);
+      if (!res.ok) {
+        const errText = await res.text();
+        console.error('[BoardManage] Add member error:', errText);
+        throw new Error(errText || `Failed (${res.status})`);
+      }
       toast.success('Member added');
       fetchMembers();
       setSearchQuery('');
       setSearchResults([]);
     } catch (err) {
-      toast.error('Failed to add member');
+      console.error('[BoardManage] Add member exception:', err);
+      toast.error(`Failed to add member: ${err.message}`);
     }
   };
 
   const handleRemoveMember = async (userId) => {
+    const token = localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token');
     try {
-      await fetch(`http://localhost:8080/boards/${board.boardId}/members/${userId}`, {
+      const res = await fetch(`http://localhost:8080/boards/${board.boardId}/members/${userId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('flowboard_token')}` }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || 'Failed to remove member');
+      }
       toast.success('Member removed');
       fetchMembers();
     } catch (err) {
-      toast.error('Failed to remove member');
+      toast.error(`Failed to remove member: ${err.message}`);
     }
   };
 
   const handleChangeRole = async (userId, newRole) => {
+    const token = localStorage.getItem('flowboard_token') || sessionStorage.getItem('flowboard_token');
     try {
-      await fetch(`http://localhost:8080/boards/${board.boardId}/members/${userId}/role?newRole=${newRole}`, {
+      const res = await fetch(`http://localhost:8080/boards/${board.boardId}/members/${userId}/role?newRole=${newRole}`, {
         method: 'PUT',
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('flowboard_token')}` }
+        headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(errText || 'Failed to update role');
+      }
       toast.success(`Role updated to ${newRole}`);
       fetchMembers();
     } catch (err) {
-      toast.error('Failed to update role');
+      toast.error(`Failed to update role: ${err.message}`);
     }
   };
 
   const handleSearch = async (e) => {
     const q = e.target.value;
     setSearchQuery(q);
-    if (q.length > 2) {
+    if (q.length >= 2) {
       try {
         const users = await searchUsers(q);
-        setSearchResults(users || []);
-      } catch (err) {}
+        console.log('[BoardManage] Search results for', q, ':', users);
+        // Filter out users who are already members of this board
+        const existingUserIds = members.map(m => m.userId);
+        const filtered = (users || []).filter(u => !existingUserIds.includes(u.userId));
+        console.log('[BoardManage] Filtered (removed existing):', filtered.length, 'of', (users||[]).length);
+        setSearchResults(filtered);
+      } catch (err) {
+        console.error('[BoardManage] Search failed:', err);
+        toast.error('Search failed — check console');
+      }
     } else {
       setSearchResults([]);
     }
@@ -202,6 +263,9 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
                 </button>
                 <button className={`tab-btn ${activeTab === 'members' ? 'active' : ''}`} onClick={() => setActiveTab('members')}>
                   <FiUsers /> Members
+                </button>
+                <button className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
+                  <FiBarChart2 /> Analytics
                 </button>
                 {(isPlatformAdmin || isOwner) && (
                   <button className="tab-btn tab-btn--danger" onClick={handleDelete}>
@@ -367,6 +431,39 @@ export default function BoardManageModal({ board, isOpen, initialTab = 'settings
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {activeTab === 'analytics' && (
+                <div className="tab-content">
+                  <h2>Board Analytics</h2>
+                  {!boardAnalytics ? (
+                    <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-dim)' }}>Loading analytics...</div>
+                  ) : (
+                    <div className="workspace-modal__visibility-grid">
+                      <div className="visibility-option active" style={{ cursor: 'default' }}>
+                         <div className="visibility-option__icon" style={{ fontSize: '2rem' }}>📊</div>
+                         <div>
+                           <span className="visibility-option__title">{boardAnalytics.totalLists} Lists</span>
+                           <span className="visibility-option__desc">Total columns in board</span>
+                         </div>
+                      </div>
+                      <div className="visibility-option active" style={{ cursor: 'default' }}>
+                         <div className="visibility-option__icon" style={{ fontSize: '2rem' }}>📝</div>
+                         <div>
+                           <span className="visibility-option__title">{boardAnalytics.totalCards} Tasks</span>
+                           <span className="visibility-option__desc">Total cards created</span>
+                         </div>
+                      </div>
+                      <div className="visibility-option active" style={{ cursor: 'default' }}>
+                         <div className="visibility-option__icon" style={{ fontSize: '2rem' }}>👥</div>
+                         <div>
+                           <span className="visibility-option__title">{boardAnalytics.totalMembers} Members</span>
+                           <span className="visibility-option__desc">Active collaborators</span>
+                         </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

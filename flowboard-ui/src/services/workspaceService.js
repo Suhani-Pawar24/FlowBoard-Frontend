@@ -1,18 +1,22 @@
 /**
  * Workspace Service
  * Handles all HTTP communication with the workspace-service via API Gateway.
+ * NOTE: Uses the same token source as api.js to avoid "Missing Auth Header" issues.
  */
+import { getStoredToken, getStoredUser } from './api';
 
 const API_BASE = 'http://localhost:8080/workspaces';
 
 async function request(endpoint, options = {}) {
-  const token = localStorage.getItem('flowboard_token');
-  const userId = JSON.parse(localStorage.getItem('flowboard_user'))?.userId;
-  
+  // Use centralised helpers so the token source is always consistent with api.js
+  const token = getStoredToken();
+  const userObj = getStoredUser();
+  const userId = userObj?.userId ?? null;
+
   const headers = {
     'Content-Type': 'application/json',
     ...(token && { Authorization: `Bearer ${token}` }),
-    ...(userId && { 'X-user-id': userId.toString() }),
+    ...(userId && { 'X-user-id': String(userId) }),
     ...options.headers,
   };
 
@@ -25,7 +29,17 @@ async function request(endpoint, options = {}) {
   if (res.status === 204) return null;
   
   const text = await res.text();
-  const data = text ? JSON.parse(text) : null;
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch (err) {
+      if (text.trim().startsWith('<')) {
+        throw new Error(`Server returned HTML/XML instead of JSON. Ensure the backend (api-gateway) is running correctly on port 8080.`);
+      }
+      throw new Error(`Failed to parse server response`);
+    }
+  }
 
   if (!res.ok) {
     throw new Error(data?.message || data?.error || `Request failed (${res.status})`);
@@ -59,6 +73,14 @@ export async function getWorkspace(id) {
  */
 export async function getOwnedWorkspaces(userId) {
   return request(`/owner/${userId}`);
+}
+
+/**
+ * Get all public workspaces.
+ * GET /workspaces/public
+ */
+export async function getPublicWorkspaces() {
+  return request(`/public`);
 }
 
 /**

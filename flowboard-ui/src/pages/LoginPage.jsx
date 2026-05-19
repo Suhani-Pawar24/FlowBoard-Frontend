@@ -1,20 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff } from 'react-icons/hi';
 import { FiArrowRight, FiZap } from 'react-icons/fi';
-import { FaGoogle, FaGithub } from 'react-icons/fa';
+import { FaGoogle } from 'react-icons/fa';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { saveAuth } from '../services/api';
 import './Auth.css';
 
-const GOOGLE_OAUTH_URL = 'http://localhost:8080/oauth2/authorization/google';
-const GITHUB_OAUTH_URL = 'http://localhost:8080/oauth2/authorization/github';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080';
+const GOOGLE_OAUTH_URL = `${API_URL}/oauth2/authorization/google`;
+
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { login, loading, authenticated, setUser, setToken } = useAuth();
+  const { login, loading, authenticated, user, setUser, setToken } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,18 +24,24 @@ export default function LoginPage() {
   const [focusedField, setFocusedField] = useState(null);
   const [oauthLoading, setOauthLoading] = useState(false);
 
+  const oauthHandledRef = useRef(false);
+
   // Handle Google OAuth2 redirect: ?token=...&provider=google
   useEffect(() => {
+    if (oauthHandledRef.current) return;
+
     const token = searchParams.get('token');
     const provider = searchParams.get('provider');
     const error = searchParams.get('error');
 
     if (error === 'oauth_failed') {
+      oauthHandledRef.current = true;
       toast.error('Google sign-in failed. Please try again.');
       return;
     }
 
-    if (token && (provider === 'google' || provider === 'github')) {
+    if (token && provider === 'google') {
+      oauthHandledRef.current = true;
       setOauthLoading(true);
       (async () => {
         try {
@@ -45,11 +53,13 @@ export default function LoginPage() {
             email:  payload.sub,
             role:   payload.role || 'USER',
           };
-          // Sync into localStorage and global context
-          localStorage.setItem('flowboard_token', token);
-          localStorage.setItem('flowboard_user', JSON.stringify({
-            userId: userData.userId, email: userData.email, role: userData.role,
-          }));
+          const loginData = {
+            token,
+            userId: userData.userId,
+            email: userData.email,
+            role: userData.role
+          };
+          saveAuth(loginData, true);
           setUser({ userId: userData.userId, email: userData.email, role: userData.role });
           setToken(token);
           toast.success('Signed in with Google! 🎉');
@@ -64,7 +74,11 @@ export default function LoginPage() {
   }, [searchParams]);
 
   useEffect(() => {
-    if (authenticated) navigate('/dashboard', { replace: true });
+    if (authenticated) {
+      // Already logged in — always go to the regular dashboard
+      // ADMIN users can navigate to /admin/dashboard from the sidebar
+      navigate('/dashboard', { replace: true });
+    }
   }, [authenticated, navigate]);
 
 
@@ -75,8 +89,10 @@ export default function LoginPage() {
       return;
     }
     try {
-      await login(email, password);
+      const loginData = await login(email, password, true);
       toast.success('Welcome back! 🎉');
+      // Always navigate to the regular dashboard after login
+      // ADMIN users have the Admin Panel link in the sidebar
       navigate('/dashboard', { replace: true });
     } catch (err) {
       toast.error(err.message || 'Login failed');
@@ -198,8 +214,7 @@ export default function LoginPage() {
                 </div>
                 <span className="auth-form__logo-text">FlowBoard</span>
               </div>
-              <h2 className="auth-form__title">Welcome back</h2>
-              <p className="auth-form__subtitle">Sign in to continue to your workspace</p>
+              <h2 className="auth-form__title">Sign In</h2>
             </motion.div>
 
             {/* Social login buttons */}
@@ -219,16 +234,7 @@ export default function LoginPage() {
                 <FaGoogle />
                 <span>Google</span>
               </motion.a>
-              <motion.a
-                href={GITHUB_OAUTH_URL}
-                className="auth-social__btn auth-social__btn--github"
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.97 }}
-                title="Sign in with GitHub"
-              >
-                <FaGithub />
-                <span>GitHub</span>
-              </motion.a>
+
             </motion.div>
 
             <motion.div
@@ -259,7 +265,7 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   onFocus={() => setFocusedField('email')}
                   onBlur={() => setFocusedField(null)}
-                  autoComplete="email"
+                  autoComplete="username email"
                   required
                 />
                 <label className="auth-input__label" htmlFor="login-email">Email address</label>
@@ -290,14 +296,6 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <div className="auth-form__options">
-                <label className="auth-checkbox">
-                  <input type="checkbox" />
-                  <span className="auth-checkbox__mark" />
-                  <span>Remember me</span>
-                </label>
-                <Link to="/forgot-password" className="auth-link">Forgot password?</Link>
-              </div>
 
               <motion.button
                 type="submit"

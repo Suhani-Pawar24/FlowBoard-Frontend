@@ -243,6 +243,39 @@
   font-family: var(--font-display);
 }
 
+/* Show/hide password wrapper — eye icon absolutely inside field */
+.pw-field-wrap {
+  position: relative;
+}
+
+.pw-field-wrap .profile-field__input {
+  padding-right: 44px; /* room for the eye button */
+  width: 100%;
+}
+
+.pw-eye {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  transition: color 0.15s;
+}
+
+.pw-eye:hover {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.pw-hint {
+  font-size: 0.74rem;
+  color: rgba(255, 255, 255, 0.3);
+  margin-top: 4px;
+}
+
 .profile-field__input--prefixed {
   border: none;
   padding-left: 4px;
@@ -427,3 +460,145 @@
     overflow-x: auto;
   }
 }
+
+/* ── Back Button ── */
+.profile-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm, 6px);
+  background: transparent;
+  color: var(--text-secondary, rgba(255,255,255,0.5));
+  font-size: 0.82rem;
+  font-weight: 500;
+  margin-bottom: 16px;
+  transition: color 0.2s, background 0.2s;
+  width: 100%;
+  text-align: left;
+}
+
+.profile-back-btn:hover {
+  background: rgba(255,255,255,0.06);
+  color: var(--text-main, #fff);
+}
+
+/* ── Skeleton Loaders ── */
+.profile-skeleton-group {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.profile-skeleton-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: 6px;
+}
+
+.skeleton-label {
+  height: 12px;
+  width: 80px;
+}
+
+.skeleton-input {
+  height: 44px;
+  width: 100%;
+}
+
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ── My Cards List ── */
+.profile-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-card-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+  transition: background 0.15s;
+  gap: 12px;
+}
+
+.profile-card-item:hover {
+  background: rgba(255,255,255,0.07);
+}
+
+.profile-card-item__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.profile-card-item__priority {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.profile-card-item__title {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary, #fff);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-card-item__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.profile-card-item__status {
+  font-size: 0.78rem;
+  color: rgba(255,255,255,0.45);
+}
+
+.profile-card-item__due {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: rgba(255,255,255,0.35);
+}
+
+/* ── Empty State ── */
+.profile-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0;
+  color: rgba(255,255,255,0.3);
+}
+
+.profile-empty-state p {
+  font-size: 0.9rem;
+  margin: 0;
+}
+
